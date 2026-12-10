@@ -337,7 +337,7 @@
 </div>
 
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="./allergens-plain.js"></script>
+<script src="./allergens-plain.js?v=2"></script>
 <script>
   const scannerView    = document.getElementById('scanner-view');
   const resultView     = document.getElementById('result-view');
@@ -447,6 +447,12 @@
   document.getElementById('modal-close').addEventListener('click', closeModal);
   modalBackdrop.addEventListener('click', function(e) {
     if (e.target === modalBackdrop) closeModal();
+  });
+
+  // Findings lista click — egyszer, delegálással
+  document.getElementById('findings-list').addEventListener('click', function(e) {
+    var row = e.target.closest('.match-row');
+    if (row) openModal(row.dataset.label, row.dataset.wiki, row.dataset.severity);
   });
 
   // ── Product fetch ────────────────────────────────────────────────
@@ -621,11 +627,7 @@
     }
 
     document.getElementById('findings-list').innerHTML = findingsHtml;
-
-    document.getElementById('findings-list').addEventListener('click', function(e) {
-      var row = e.target.closest('.match-row');
-      if (row) openModal(row.dataset.label, row.dataset.wiki, row.dataset.severity);
-    });
+    // listener egyszer van beállítva lentebb — ne duplikálódjék
 
     // ── Nova / Nutriscore / Tápanyag szint ──
     var metaHtml = '';
@@ -671,11 +673,12 @@
     // ── Összetevőlista (kiemeléssel ha van, egyébként sima szöveg) ──
     var ingContent;
     if (product.ingredientsWithAllergens) {
-      // Az OFF <span class="allergen"> jelöléssel adja vissza — stílust mi adunk
-      ingContent = product.ingredientsWithAllergens.replace(
-        /<span class="allergen">/g,
-        '<span style="background:#7F1D1D;color:#FCA5A5;padding:1px 4px;border-radius:3px;font-weight:600;">'
-      );
+      // Az OFF néha hibás extra </span> tagokat tartalmaz — tisztítjuk
+      var cleaned = product.ingredientsWithAllergens
+        .replace(/<\/span>\s*<\/span>/g, '</span>')  // dupla </span> fix
+        .replace(/<span class="allergen">/g,
+          '<span style="background:#7F1D1D;color:#FCA5A5;padding:1px 4px;border-radius:3px;font-weight:600;">');
+      ingContent = cleaned;
     } else if (product.ingredientsText) {
       ingContent = escHtml(product.ingredientsText);
     } else {
