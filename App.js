@@ -1,20 +1,28 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from "react";
+import { StatusBar } from "expo-status-bar";
+import { SafeAreaView, StyleSheet } from "react-native";
+import ScannerScreen from "./src/screens/ScannerScreen";
+import ResultScreen from "./src/screens/ResultScreen";
 
 export default function App() {
+  const [result, setResult] = useState(null);
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.js to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaView style={styles.container}>
+      <StatusBar style="light" />
+      {result ? (
+        <ResultScreen
+          product={result.product}
+          findings={result.findings}
+          onScanAgain={() => setResult(null)}
+        />
+      ) : (
+        <ScannerScreen onResult={setResult} />
+      )}
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  container: { flex: 1, backgroundColor: "#0F172A" },
 });

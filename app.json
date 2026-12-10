@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "allergen-scanner-tmp",
-    "slug": "allergen-scanner-tmp",
+    "name": "Allergen Scanner",
+    "slug": "allergen-scanner",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -19,6 +19,9 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-barcode-scanner"
+    ]
   }
 }
