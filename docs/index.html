@@ -328,25 +328,36 @@
   }
 
   // ── Wikipedia fetch ──────────────────────────────────────────────
-  // Wikipedia keresési szó összetevőnként — az összetevő kulcsszavából
-  // kivesszük a zárójelben lévő részt és a rövid nevet keressük.
-  function wikiSearchTerm(matchLabel) {
-    // "tejsav (lactic acid — tejből)" → "lactic acid" (angol szó jobb találat)
-    var parenMatch = matchLabel.match(/\(([^—)]+)/);
-    if (parenMatch) return parenMatch[1].trim();
-    // "nátrium-benzoát (E211)" → "nátrium-benzoát"
-    return matchLabel.replace(/\s*\(.*\)/, '').trim();
+  // Minden összetevőnek van egy dedikált `wiki` keresési kulcsszava
+  // az allergens-plain.js-ben. Az extract-ból az allergén-releváns
+  // mondatokat emeljük ki (allergi, intoleran, reakci, tünet, stb.).
+
+  var ALLERGEN_KEYWORDS = [
+    'allergi', 'intoleranci', 'érzékeny', 'reakci', 'tünet', 'hatás',
+    'asztma', 'kiütés', 'csalánkiütés', 'anafilax', 'légzés',
+    'allergy', 'intolerance', 'sensitive', 'reaction', 'symptom',
+    'asthma', 'rash', 'hives', 'anaphylax', 'intolerant', 'adverse'
+  ];
+
+  function filterAllergenSentences(text) {
+    var sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+    var relevant = sentences.filter(function(s) {
+      var lower = s.toLowerCase();
+      return ALLERGEN_KEYWORDS.some(function(kw) { return lower.indexOf(kw) !== -1; });
+    });
+    // Ha nincs allergen-specifikus mondat, az első 3 mondatot adjuk vissza
+    return relevant.length > 0 ? relevant.join(' ') : sentences.slice(0, 3).join(' ');
   }
 
-  async function fetchWikiSummary(searchTerm) {
-    // Először magyar Wikipedián próbálkozunk, majd angolra esünk vissza
-    var langs = ['hu', 'en'];
+  async function fetchWikiSummary(wikiTerm) {
+    // A `wiki` mező alapján keresünk — először magyar, majd angol Wikipedia
+    var isHuTerm = /[áéíóöőúüű]/i.test(wikiTerm);
+    var langs = isHuTerm ? ['hu', 'en'] : ['en', 'hu'];
     for (var i = 0; i < langs.length; i++) {
       var lang = langs[i];
       try {
-        // Wikipedia search API — megkeresi a legjobb cikket a kifejezésre
         var searchUrl = 'https://' + lang + '.wikipedia.org/w/api.php' +
-          '?action=query&list=search&srsearch=' + encodeURIComponent(searchTerm) +
+          '?action=query&list=search&srsearch=' + encodeURIComponent(wikiTerm) +
           '&srlimit=1&format=json&origin=*';
         var searchRes = await fetch(searchUrl);
         var searchData = await searchRes.json();
@@ -363,7 +374,7 @@
           return {
             lang: lang,
             title: summaryData.title,
-            extract: summaryData.extract,
+            extract: filterAllergenSentences(summaryData.extract),
             url: summaryData.content_urls && summaryData.content_urls.mobile &&
                  summaryData.content_urls.mobile.page
           };
@@ -374,14 +385,13 @@
   }
 
   // ── Modal ────────────────────────────────────────────────────────
-  async function openModal(matchLabel, severity) {
+  async function openModal(matchLabel, wikiTerm, severity) {
     modalTitle.textContent = matchLabel;
     modalBackdrop.classList.add('visible');
     modalBody.innerHTML =
       '<div class="modal-loading"><div class="spinner"></div><span>Leírás betöltése…</span></div>';
 
-    var searchTerm = wikiSearchTerm(matchLabel);
-    var result = await fetchWikiSummary(searchTerm);
+    var result = await fetchWikiSummary(wikiTerm);
 
     if (result) {
       var severityNote = severity === 'danger'
@@ -486,7 +496,7 @@
         '</div>' +
         f.matches.map(function(m) {
           // data-label és data-severity attribútum a kattintáshoz
-          return '<div class="match-row" data-label="' + escHtml(m.label) + '" data-severity="' + m.severity + '">' +
+          return '<div class="match-row" data-label="' + escHtml(m.label) + '" data-wiki="' + escHtml(m.wiki || m.label) + '" data-severity="' + m.severity + '">' +
             '<span class="match-dot">' + (m.severity === 'danger' ? '●' : '○') + '</span>' +
             '<span class="match-label">' + escHtml(m.label) + '</span>' +
             '<span class="match-info-icon">ℹ︎</span>' +
@@ -499,7 +509,7 @@
     document.getElementById('findings-list').addEventListener('click', function(e) {
       var row = e.target.closest('.match-row');
       if (row) {
-        openModal(row.dataset.label, row.dataset.severity);
+        openModal(row.dataset.label, row.dataset.wiki, row.dataset.severity);
       }
     });
 
@@ -538,9 +548,13 @@
 
     scanner = new Html5Qrcode('preview');
     scanner.start(
-      { facingMode: 'environment' },
       {
-        fps: 10,
+        facingMode: 'environment',
+        // Autofókusz + közelre fókuszálás vonalkódhoz
+        advanced: [{ focusMode: 'continuous' }, { focusDistance: 0.3 }]
+      },
+      {
+        fps: 15,
         qrbox: { width: 280, height: 120 },
         aspectRatio: 1.5,
         formatsToSupport: [
