@@ -531,6 +531,8 @@
     loadingOverlay.classList.remove('visible');
     scannerView.style.display = 'none';
     resultView.classList.add('visible');
+    // Deep link — URL frissítés megosztáshoz
+    history.replaceState(null, '', '?barcode=' + encodeURIComponent(product.barcode));
 
     // ── Termék fejléc ──
     var imgHtml = product.image
@@ -548,8 +550,19 @@
     var offAllergens = product.allergensTags.filter(function(t) { return ALLERGEN_LABELS[t]; });
     var offTraces = product.tracesTags.filter(function(t) { return ALLERGEN_LABELS[t]; });
 
-    // ── Statikus lista (rejtett összetevők — fallback) ──
-    var staticFindings = window.analyzeIngredients(product.ingredientsText);
+    // Az OFF által már jelölt allergén-kategóriák (hogy ne duplikálódjanak)
+    var offCoveredIds = {
+      'en:milk': 'dairy', 'en:gluten': 'gluten', 'en:eggs': 'egg',
+      'en:soybeans': 'soy', 'en:nuts': 'nuts', 'en:peanuts': 'nuts',
+    };
+    var coveredByOff = {};
+    product.allergensTags.forEach(function(t) {
+      if (offCoveredIds[t]) coveredByOff[offCoveredIds[t]] = true;
+    });
+
+    // ── Statikus lista — csak ami nincs már az OFF-ban ──
+    var allStaticFindings = window.analyzeIngredients(product.ingredientsText);
+    var staticFindings = allStaticFindings.filter(function(f) { return !coveredByOff[f.allergenId]; });
 
     // Verdict: ha OFF vagy statikus talált valamit
     var verdictEl = document.getElementById('verdict');
@@ -697,6 +710,7 @@
     errorMsg.classList.remove('visible');
     document.getElementById('start-btn-container').style.display = '';
     document.getElementById('video-container').style.display = 'none';
+    history.replaceState(null, '', location.pathname);
   }
 
   document.getElementById('scan-again-btn').addEventListener('click', resetToScanner);
@@ -715,34 +729,46 @@
     document.getElementById('video-container').style.display = '';
 
     scanner = new Html5Qrcode('preview');
-    scanner.start(
-      {
-        facingMode: 'environment',
-        // Autofókusz + közelre fókuszálás vonalkódhoz
-        advanced: [{ focusMode: 'continuous' }, { focusDistance: 0.3 }]
-      },
-      {
-        fps: 15,
-        qrbox: { width: 280, height: 120 },
-        aspectRatio: 1.5,
-        formatsToSupport: [
-          Html5QrcodeSupportedFormats.EAN_13,
-          Html5QrcodeSupportedFormats.EAN_8,
-          Html5QrcodeSupportedFormats.UPC_A,
-          Html5QrcodeSupportedFormats.UPC_E,
-          Html5QrcodeSupportedFormats.CODE_128,
-          Html5QrcodeSupportedFormats.CODE_39,
-          Html5QrcodeSupportedFormats.QR_CODE,
-        ]
-      },
+    // iOS Safari nem támogatja az advanced focusMode-ot — először anélkül próbálkozunk
+    var config = {
+      fps: 15,
+      qrbox: { width: 280, height: 120 },
+      aspectRatio: 1.5,
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.QR_CODE,
+      ]
+    };
+
+    scanner.start({ facingMode: 'environment' }, config,
       function(decodedText) { handleBarcode(decodedText); },
-      function(err) { /* scan miss, figyelmen kívül hagyva */ }
-    ).catch(function(err) {
-      cameraError.classList.add('visible');
-      document.getElementById('video-container').style.display = 'none';
-      document.getElementById('start-btn-container').style.display = '';
+      function(err) {}
+    ).catch(function() {
+      // Hátsó kamera nem érhető el — megpróbáljuk az előlap nélkül
+      scanner.start({ facingMode: 'user' }, config,
+        function(decodedText) { handleBarcode(decodedText); },
+        function(err) {}
+      ).catch(function() {
+        cameraError.classList.add('visible');
+        document.getElementById('video-container').style.display = 'none';
+        document.getElementById('start-btn-container').style.display = '';
+      });
     });
   });
+
+  // ── Deep link: ?barcode=XXXX betöltéskor ──
+  (function() {
+    var params = new URLSearchParams(location.search);
+    var bc = params.get('barcode');
+    if (bc && bc.length >= 8) {
+      handleBarcode(bc);
+    }
+  })();
 </script>
 </body>
 </html>
