@@ -312,7 +312,13 @@
 <div id="scanner-view">
   <p>Point your camera at a product barcode<br>or enter the number manually below.</p>
 
-  <div id="video-container">
+  <div id="start-btn-container" style="width:100%;max-width:420px;margin-bottom:16px;">
+    <button id="start-camera-btn" style="width:100%;background:#4ADE80;border:none;border-radius:12px;color:#000;font-weight:700;font-size:16px;padding:16px;cursor:pointer;">
+      📷 Start Camera Scanner
+    </button>
+  </div>
+
+  <div id="video-container" style="display:none;">
     <video id="preview" autoplay muted playsinline></video>
     <div id="scan-frame"></div>
     <div id="scan-hint">Align barcode inside frame</div>
@@ -482,7 +488,12 @@
     errorMsg.classList.remove('visible');
   }
 
-  scanAgainBtn.addEventListener('click', resetScanner);
+  scanAgainBtn.addEventListener('click', () => {
+    resetScanner();
+    // show start button again
+    document.getElementById('start-btn-container').style.display = '';
+    document.getElementById('video-container').style.display = 'none';
+  });
 
   lookupBtn.addEventListener('click', () => {
     const val = barcodeInput.value.trim();
@@ -494,22 +505,32 @@
     if (e.key === 'Enter') lookupBtn.click();
   });
 
-  // Start camera
-  try {
-    reader = new BrowserMultiFormatReader();
-    const devices = await reader.listVideoInputDevices();
+  async function startCamera() {
+    document.getElementById('start-btn-container').style.display = 'none';
+    document.getElementById('video-container').style.display = '';
 
-    // prefer rear camera on mobile
-    const device = devices.find(d => /back|rear|environment/i.test(d.label)) || devices[devices.length - 1];
-    if (!device) throw new Error('No camera found');
+    try {
+      // Explicit getUserMedia triggers the permission prompt on iOS Safari
+      await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
 
-    await reader.decodeFromVideoDevice(device.deviceId, videoEl, (result, err) => {
-      if (result && scanning) handleBarcode(result.getText());
-    });
-  } catch (e) {
-    cameraError.classList.add('visible');
-    document.getElementById('video-container').style.display = 'none';
+      reader = new BrowserMultiFormatReader();
+      const devices = await reader.listVideoInputDevices();
+
+      // prefer rear camera on mobile
+      const device = devices.find(d => /back|rear|environment/i.test(d.label)) || devices[devices.length - 1];
+      if (!device) throw new Error('No camera found');
+
+      await reader.decodeFromVideoDevice(device.deviceId, videoEl, (result, err) => {
+        if (result && scanning) handleBarcode(result.getText());
+      });
+    } catch (e) {
+      cameraError.classList.add('visible');
+      document.getElementById('video-container').style.display = 'none';
+      document.getElementById('start-btn-container').style.display = '';
+    }
   }
+
+  document.getElementById('start-camera-btn').addEventListener('click', startCamera);
 </script>
 </body>
 </html>
