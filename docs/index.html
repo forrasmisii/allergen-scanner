@@ -32,14 +32,12 @@
       align-items: center;
       padding: 24px 20px;
     }
-
     #scanner-view > p {
       color: #94A3B8;
       font-size: 14px;
       margin-bottom: 20px;
       text-align: center;
     }
-
     #video-container {
       position: relative;
       width: 100%;
@@ -48,18 +46,14 @@
       overflow: hidden;
       background: #000;
     }
-
-    /* html5-qrcode injects its own video — override its inline styles */
     #preview { width: 100%; }
     #preview video { width: 100% !important; border-radius: 16px; }
-
     #scan-hint {
       text-align: center;
       color: #94A3B8;
       font-size: 13px;
       margin-top: 8px;
     }
-
     #loading-overlay {
       display: none;
       position: absolute;
@@ -72,7 +66,6 @@
       border-radius: 16px;
     }
     #loading-overlay.visible { display: flex; }
-
     .spinner {
       width: 36px; height: 36px;
       border: 3px solid #334155;
@@ -83,109 +76,58 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     #loading-overlay p { color: #94A3B8; font-size: 14px; }
 
-    /* manual barcode input */
-    #manual-section {
-      width: 100%;
-      max-width: 420px;
-      margin-top: 20px;
-    }
+    #manual-section { width: 100%; max-width: 420px; margin-top: 20px; }
     #manual-section label {
-      display: block;
-      color: #64748B;
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 8px;
+      display: block; color: #64748B; font-size: 12px;
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;
     }
     #manual-row { display: flex; gap: 8px; }
     #barcode-input {
-      flex: 1;
-      background: #1E293B;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      color: #F1F5F9;
-      font-size: 16px;
-      padding: 10px 14px;
-      outline: none;
+      flex: 1; background: #1E293B; border: 1px solid #334155;
+      border-radius: 10px; color: #F1F5F9; font-size: 16px;
+      padding: 10px 14px; outline: none;
     }
     #barcode-input:focus { border-color: #4ADE80; }
     #barcode-input::placeholder { color: #475569; }
-
     #lookup-btn {
-      background: #4ADE80;
-      border: none;
-      border-radius: 10px;
-      color: #000;
-      font-weight: 700;
-      font-size: 15px;
-      padding: 10px 18px;
-      cursor: pointer;
+      background: #4ADE80; border: none; border-radius: 10px;
+      color: #000; font-weight: 700; font-size: 15px;
+      padding: 10px 18px; cursor: pointer;
     }
-
     #camera-error {
-      display: none;
-      background: #1E293B;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 20px;
-      text-align: center;
-      color: #94A3B8;
-      font-size: 14px;
-      max-width: 420px;
-      width: 100%;
-      margin-top: 12px;
+      display: none; background: #1E293B; border: 1px solid #334155;
+      border-radius: 12px; padding: 20px; text-align: center;
+      color: #94A3B8; font-size: 14px; max-width: 420px;
+      width: 100%; margin-top: 12px;
     }
     #camera-error.visible { display: block; }
-
     #error-msg {
-      display: none;
-      background: #7F1D1D;
-      border-radius: 10px;
-      padding: 12px 16px;
-      color: #FCA5A5;
-      font-size: 14px;
-      margin-top: 12px;
-      max-width: 420px;
-      width: 100%;
+      display: none; background: #7F1D1D; border-radius: 10px;
+      padding: 12px 16px; color: #FCA5A5; font-size: 14px;
+      margin-top: 12px; max-width: 420px; width: 100%;
     }
     #error-msg.visible { display: block; }
 
     /* ── RESULT VIEW ── */
     #result-view {
-      display: none;
-      padding: 16px 20px 48px;
-      max-width: 520px;
-      margin: 0 auto;
+      display: none; padding: 16px 20px 48px;
+      max-width: 520px; margin: 0 auto;
     }
     #result-view.visible { display: block; }
-
     .product-card {
-      background: #1E293B;
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      gap: 14px;
-      align-items: flex-start;
-      margin-bottom: 16px;
+      background: #1E293B; border-radius: 14px; padding: 16px;
+      display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px;
     }
     .product-card img {
-      width: 72px; height: 72px;
-      object-fit: contain;
-      border-radius: 8px;
-      background: #0F172A;
-      flex-shrink: 0;
+      width: 72px; height: 72px; object-fit: contain;
+      border-radius: 8px; background: #0F172A; flex-shrink: 0;
     }
     .product-info h2 { font-size: 16px; font-weight: 700; line-height: 1.3; }
     .product-info .brand { color: #94A3B8; font-size: 13px; margin-top: 2px; }
     .product-info .barcode-label { color: #475569; font-size: 11px; margin-top: 4px; }
-
     .verdict {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 16px;
+      display: flex; align-items: center; gap: 10px;
+      border-radius: 12px; padding: 14px; margin-bottom: 16px;
     }
     .verdict.safe { background: #14532D; }
     .verdict.danger { background: #7F1D1D; }
@@ -193,57 +135,107 @@
     .verdict-text { font-size: 15px; font-weight: 600; }
 
     .allergen-card {
-      background: #1E293B;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
+      background: #1E293B; border-radius: 12px;
+      padding: 14px; margin-bottom: 12px;
     }
     .allergen-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-left: 4px solid #fff;
-      padding-left: 10px;
-      margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+      border-left: 4px solid #fff; padding-left: 10px; margin-bottom: 10px;
     }
     .allergen-name { font-size: 16px; font-weight: 700; }
     .badge {
       font-size: 11px; font-weight: 700;
-      padding: 3px 10px; border-radius: 6px; color: #fff;
+      padding: 3px 10px; border-radius: 6px; color: #fff; white-space: nowrap;
     }
     .badge.danger { background: #DC2626; }
     .badge.warning { background: #D97706; }
 
+    /* Kattintható összetevő sor */
     .match-row {
-      display: flex; gap: 8px;
-      align-items: flex-start; margin-bottom: 4px;
+      display: flex; gap: 8px; align-items: flex-start;
+      margin-bottom: 4px; cursor: pointer; border-radius: 6px;
+      padding: 4px 6px; margin-left: -6px;
+      transition: background 0.15s;
     }
-    .match-dot { color: #94A3B8; font-size: 12px; margin-top: 2px; flex-shrink: 0; }
-    .match-label { color: #CBD5E1; font-size: 14px; }
+    .match-row:hover { background: #2D3F55; }
+    .match-dot { color: #94A3B8; font-size: 12px; margin-top: 3px; flex-shrink: 0; }
+    .match-label { color: #CBD5E1; font-size: 14px; flex: 1; }
+    .match-info-icon { color: #475569; font-size: 13px; margin-top: 2px; flex-shrink: 0; }
 
     .ingredients-box {
-      background: #1E293B;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 16px;
+      background: #1E293B; border-radius: 12px; padding: 14px; margin-bottom: 16px;
     }
     .ingredients-box h3 {
       color: #64748B; font-size: 11px;
       text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;
     }
     .ingredients-box p { color: #94A3B8; font-size: 13px; line-height: 1.6; }
-
     .disclaimer {
       color: #475569; font-size: 12px; line-height: 1.6;
       text-align: center; margin-bottom: 20px;
     }
-
     .scan-again-btn {
-      display: block; width: 100%;
-      background: #4ADE80; border: none; border-radius: 12px;
-      color: #000; font-weight: 700; font-size: 16px;
+      display: block; width: 100%; background: #4ADE80; border: none;
+      border-radius: 12px; color: #000; font-weight: 700; font-size: 16px;
       padding: 16px; cursor: pointer; text-align: center;
     }
+
+    /* ── MODAL ── */
+    #modal-backdrop {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    #modal-backdrop.visible { display: flex; }
+
+    #modal {
+      background: #1E293B;
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-width: 520px;
+      max-height: 80dvh;
+      display: flex;
+      flex-direction: column;
+      animation: slideUp 0.22s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    #modal-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding: 20px 20px 12px;
+      border-bottom: 1px solid #334155;
+      flex-shrink: 0;
+    }
+    #modal-title { font-size: 17px; font-weight: 700; line-height: 1.3; flex: 1; }
+    #modal-close {
+      background: #334155; border: none; border-radius: 50%;
+      color: #94A3B8; font-size: 18px; width: 32px; height: 32px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-left: 12px;
+    }
+    #modal-body {
+      padding: 16px 20px 32px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    #modal-body p { color: #CBD5E1; font-size: 14px; line-height: 1.7; }
+    #modal-body .modal-loading {
+      color: #64748B; font-size: 14px; display: flex;
+      align-items: center; gap: 10px;
+    }
+    #modal-body .modal-loading .spinner {
+      width: 20px; height: 20px; border-width: 2px; flex-shrink: 0;
+    }
+    #modal-source {
+      font-size: 11px; color: #475569; margin-top: 12px; display: block;
+    }
+    #modal-source a { color: #64748B; text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -302,15 +294,29 @@
   <button class="scan-again-btn" id="scan-again-btn">Másik termék beolvasása</button>
 </div>
 
+<!-- MODAL -->
+<div id="modal-backdrop">
+  <div id="modal">
+    <div id="modal-header">
+      <span id="modal-title"></span>
+      <button id="modal-close">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="./allergens-plain.js"></script>
 <script>
-  const scannerView   = document.getElementById('scanner-view');
-  const resultView    = document.getElementById('result-view');
+  const scannerView    = document.getElementById('scanner-view');
+  const resultView     = document.getElementById('result-view');
   const loadingOverlay = document.getElementById('loading-overlay');
-  const cameraError   = document.getElementById('camera-error');
-  const errorMsg      = document.getElementById('error-msg');
-  const barcodeInput  = document.getElementById('barcode-input');
+  const cameraError    = document.getElementById('camera-error');
+  const errorMsg       = document.getElementById('error-msg');
+  const barcodeInput   = document.getElementById('barcode-input');
+  const modalBackdrop  = document.getElementById('modal-backdrop');
+  const modalTitle     = document.getElementById('modal-title');
+  const modalBody      = document.getElementById('modal-body');
 
   let scanner = null;
   let scanning = true;
@@ -321,14 +327,96 @@
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  // ── Wikipedia fetch ──────────────────────────────────────────────
+  // Wikipedia keresési szó összetevőnként — az összetevő kulcsszavából
+  // kivesszük a zárójelben lévő részt és a rövid nevet keressük.
+  function wikiSearchTerm(matchLabel) {
+    // "tejsav (lactic acid — tejből)" → "lactic acid" (angol szó jobb találat)
+    var parenMatch = matchLabel.match(/\(([^—)]+)/);
+    if (parenMatch) return parenMatch[1].trim();
+    // "nátrium-benzoát (E211)" → "nátrium-benzoát"
+    return matchLabel.replace(/\s*\(.*\)/, '').trim();
+  }
+
+  async function fetchWikiSummary(searchTerm) {
+    // Először magyar Wikipedián próbálkozunk, majd angolra esünk vissza
+    var langs = ['hu', 'en'];
+    for (var i = 0; i < langs.length; i++) {
+      var lang = langs[i];
+      try {
+        // Wikipedia search API — megkeresi a legjobb cikket a kifejezésre
+        var searchUrl = 'https://' + lang + '.wikipedia.org/w/api.php' +
+          '?action=query&list=search&srsearch=' + encodeURIComponent(searchTerm) +
+          '&srlimit=1&format=json&origin=*';
+        var searchRes = await fetch(searchUrl);
+        var searchData = await searchRes.json();
+        var hits = searchData.query && searchData.query.search;
+        if (!hits || hits.length === 0) continue;
+
+        var title = hits[0].title;
+        var summaryUrl = 'https://' + lang + '.wikipedia.org/api/rest_v1/page/summary/' +
+          encodeURIComponent(title);
+        var summaryRes = await fetch(summaryUrl);
+        if (!summaryRes.ok) continue;
+        var summaryData = await summaryRes.json();
+        if (summaryData.extract && summaryData.extract.length > 40) {
+          return {
+            lang: lang,
+            title: summaryData.title,
+            extract: summaryData.extract,
+            url: summaryData.content_urls && summaryData.content_urls.mobile &&
+                 summaryData.content_urls.mobile.page
+          };
+        }
+      } catch(e) { /* következő nyelv */ }
+    }
+    return null;
+  }
+
+  // ── Modal ────────────────────────────────────────────────────────
+  async function openModal(matchLabel, severity) {
+    modalTitle.textContent = matchLabel;
+    modalBackdrop.classList.add('visible');
+    modalBody.innerHTML =
+      '<div class="modal-loading"><div class="spinner"></div><span>Leírás betöltése…</span></div>';
+
+    var searchTerm = wikiSearchTerm(matchLabel);
+    var result = await fetchWikiSummary(searchTerm);
+
+    if (result) {
+      var severityNote = severity === 'danger'
+        ? '<p style="color:#FCA5A5;font-size:13px;margin-bottom:12px;padding:8px 10px;background:#7F1D1D;border-radius:8px;">⚠️ Ez az összetevő közvetlen problémát okozhat.</p>'
+        : '<p style="color:#FCD34D;font-size:13px;margin-bottom:12px;padding:8px 10px;background:#78350F;border-radius:8px;">○ Ez az összetevő egyes esetekben problémát okozhat.</p>';
+      var langNote = result.lang === 'en'
+        ? '<em style="color:#475569;font-size:12px;">(Magyar cikk nem található, angol forrás)</em><br><br>'
+        : '';
+      var sourceLink = result.url
+        ? '<a id="modal-source" href="' + result.url + '" target="_blank" rel="noopener">Forrás: Wikipedia — ' + escHtml(result.title) + ' ↗</a>'
+        : '';
+      modalBody.innerHTML = severityNote + '<p>' + langNote + escHtml(result.extract) + '</p>' + sourceLink;
+    } else {
+      modalBody.innerHTML = '<p style="color:#64748B;">Nem találtunk leírást ehhez az összetevőhöz.</p>';
+    }
+  }
+
+  function closeModal() {
+    modalBackdrop.classList.remove('visible');
+  }
+
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  modalBackdrop.addEventListener('click', function(e) {
+    if (e.target === modalBackdrop) closeModal();
+  });
+
+  // ── Product fetch ────────────────────────────────────────────────
   async function fetchProduct(barcode) {
-    const res = await fetch('https://world.openfoodfacts.org/api/v0/product/' + barcode + '.json');
+    var res = await fetch('https://world.openfoodfacts.org/api/v0/product/' + barcode + '.json');
     if (!res.ok) throw new Error('Hálózati hiba');
-    const data = await res.json();
+    var data = await res.json();
     if (data.status !== 1) return null;
-    const p = data.product;
+    var p = data.product;
     return {
-      barcode,
+      barcode: barcode,
       name: p.product_name_hu || p.product_name || p.product_name_en || 'Ismeretlen termék',
       brand: p.brands || '',
       image: p.image_front_url || p.image_url || null,
@@ -350,7 +438,7 @@
     loadingOverlay.classList.add('visible');
     errorMsg.classList.remove('visible');
     try {
-      const product = await fetchProduct(barcode);
+      var product = await fetchProduct(barcode);
       if (!product) {
         showError('A termék nem található az adatbázisban (vonalkód: ' + barcode + ')');
         return;
@@ -366,7 +454,7 @@
     scannerView.style.display = 'none';
     resultView.classList.add('visible');
 
-    const imgHtml = product.image
+    var imgHtml = product.image
       ? '<img src="' + product.image + '" alt="termék" onerror="this.style.display=\'none\'" />'
       : '';
     document.getElementById('product-card').innerHTML =
@@ -377,8 +465,8 @@
         '<div class="barcode-label">#' + escHtml(product.barcode) + '</div>' +
       '</div>';
 
-    const findings = window.analyzeIngredients(product.ingredientsText);
-    const verdictEl = document.getElementById('verdict');
+    var findings = window.analyzeIngredients(product.ingredientsText);
+    var verdictEl = document.getElementById('verdict');
 
     if (findings.length === 0) {
       verdictEl.className = 'verdict safe';
@@ -397,13 +485,23 @@
           '</span>' +
         '</div>' +
         f.matches.map(function(m) {
-          return '<div class="match-row">' +
+          // data-label és data-severity attribútum a kattintáshoz
+          return '<div class="match-row" data-label="' + escHtml(m.label) + '" data-severity="' + m.severity + '">' +
             '<span class="match-dot">' + (m.severity === 'danger' ? '●' : '○') + '</span>' +
             '<span class="match-label">' + escHtml(m.label) + '</span>' +
+            '<span class="match-info-icon">ℹ︎</span>' +
           '</div>';
         }).join('') +
       '</div>';
     }).join('');
+
+    // Eseménykezelő delegálás — minden .match-row kattintható
+    document.getElementById('findings-list').addEventListener('click', function(e) {
+      var row = e.target.closest('.match-row');
+      if (row) {
+        openModal(row.dataset.label, row.dataset.severity);
+      }
+    });
 
     document.getElementById('ingredients-box').innerHTML =
       '<h3>Teljes összetevőlista</h3><p>' +
@@ -426,7 +524,7 @@
   document.getElementById('scan-again-btn').addEventListener('click', resetToScanner);
 
   document.getElementById('lookup-btn').addEventListener('click', function() {
-    const val = barcodeInput.value.trim();
+    var val = barcodeInput.value.trim();
     if (val.length >= 8) handleBarcode(val);
   });
 
@@ -445,7 +543,6 @@
         fps: 10,
         qrbox: { width: 280, height: 120 },
         aspectRatio: 1.5,
-        // EAN-13 és EAN-8 a leggyakoribb termékvonalkód Magyarországon
         formatsToSupport: [
           Html5QrcodeSupportedFormats.EAN_13,
           Html5QrcodeSupportedFormats.EAN_8,
