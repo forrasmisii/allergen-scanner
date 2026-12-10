@@ -303,6 +303,19 @@
     .modal-loading .spinner { width: 20px; height: 20px; border-width: 2px; flex-shrink: 0; }
     #modal-source { font-size: 11px; color: var(--muted); margin-top: 14px; display: block; }
     #modal-source a { color: #64748B; text-decoration: underline; }
+
+    /* Source matches sub-list under OFF allergen row */
+    .match-row-wrapper { margin-bottom: 2px; }
+    .source-matches {
+      padding: 5px 8px 7px 28px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+    }
+    .source-label { color: var(--muted); font-size: 11px; margin-right: 2px; white-space: nowrap; }
+    .source-chip {
+      background: var(--surface2); border: 1px solid var(--border);
+      color: #94A3B8; font-size: 11px; padding: 3px 9px; border-radius: 20px;
+      cursor: pointer; transition: background 0.12s, color 0.12s;
+    }
+    .source-chip:hover { background: var(--border); color: var(--text); }
   </style>
 </head>
 <body>
@@ -454,7 +467,9 @@
 
   document.getElementById('findings-list').addEventListener('click', function(e) {
     var row = e.target.closest('.match-row');
-    if (row) openModal(row.dataset.label, row.dataset.wiki, row.dataset.severity);
+    if (row) { openModal(row.dataset.label, row.dataset.wiki, row.dataset.severity); return; }
+    var chip = e.target.closest('.source-chip');
+    if (chip) openModal(chip.dataset.label, chip.dataset.wiki, chip.dataset.severity);
   });
 
   // ── OFF helpers ──────────────────────────────────────────────────
@@ -572,6 +587,11 @@
         '</span>';
     }
 
+    // Pre-compute static matches per OFF category for the "forrás" sub-list
+    var allStaticFindings = window.analyzeIngredients(product.ingredientsText);
+    var staticByCategory = {};
+    allStaticFindings.forEach(function(f) { staticByCategory[f.allergenId] = f; });
+
     // Findings
     var html = '';
     if (offAllergens.length > 0) {
@@ -582,7 +602,21 @@
         '</div>' +
         offAllergens.map(function(t) {
           var hu = ALLERGEN_LABELS[t];
-          return matchRow(hu, hu.toLowerCase() + ' allergia', 'danger');
+          var catId = OFF_COVERED[t];
+          var sourceMatches = catId && staticByCategory[catId] ? staticByCategory[catId].matches : [];
+          var sourceHtml = '';
+          if (sourceMatches.length > 0) {
+            sourceHtml = '<div class="source-matches">' +
+              '<span class="source-label">Forrás az összetevőlistában:</span>' +
+              sourceMatches.map(function(m) {
+                return '<span class="source-chip" data-label="' + escHtml(m.label) + '" data-wiki="' + escHtml(m.wiki || m.label) + '" data-severity="' + m.severity + '">' + escHtml(m.label) + '</span>';
+              }).join('') +
+            '</div>';
+          }
+          return '<div class="match-row-wrapper">' +
+            matchRow(hu, hu.toLowerCase() + ' allergia', 'danger') +
+            sourceHtml +
+          '</div>';
         }).join('') +
       '</div>';
     }
