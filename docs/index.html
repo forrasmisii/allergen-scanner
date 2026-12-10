@@ -180,6 +180,36 @@
       padding: 16px; cursor: pointer; text-align: center;
     }
 
+    /* ── META: Nova / Nutriscore / Tápanyagszint ── */
+    .meta-row {
+      display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+    .meta-chip {
+      flex: 1; min-width: 130px;
+      background: #1E293B; border: 1px solid;
+      border-radius: 10px; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .meta-chip span:last-child { color: #94A3B8; font-size: 12px; }
+
+    .nutrients-box {
+      background: #1E293B; border-radius: 12px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .nutrients-title {
+      color: #64748B; font-size: 11px; text-transform: uppercase;
+      letter-spacing: .05em; margin-bottom: 10px;
+    }
+    .nutrients-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .nutrient-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #0F172A; border-radius: 8px; padding: 7px 10px;
+    }
+    .nutrient-name { color: #94A3B8; font-size: 13px; }
+    .nutrient-level { font-size: 13px; font-weight: 600; }
+
     /* ── MODAL ── */
     #modal-backdrop {
       display: none;
@@ -286,6 +316,7 @@
   <div class="product-card" id="product-card"></div>
   <div class="verdict" id="verdict"></div>
   <div id="findings-list"></div>
+  <div id="meta-section"></div>
   <div class="ingredients-box" id="ingredients-box"></div>
   <p class="disclaimer">
     ⚠️ Az adatok az Open Food Facts nyílt adatbázisából származnak.
@@ -431,6 +462,13 @@
       brand: p.brands || '',
       image: p.image_front_url || p.image_url || null,
       ingredientsText: p.ingredients_text_hu || p.ingredients_text || p.ingredients_text_en || '',
+      ingredientsWithAllergens: p.ingredients_text_with_allergens_hu || p.ingredients_text_with_allergens || '',
+      allergensTags: p.allergens_tags || [],
+      tracesTags: p.traces_tags || [],
+      novaGroup: p.nova_group || null,
+      nutriscoreGrade: p.nutriscore_grade || null,
+      nutrientLevels: p.nutrient_levels || {},
+      additivesTags: p.additives_tags || [],
     };
   }
 
@@ -459,11 +497,36 @@
     }
   }
 
+  // OFF allergen tag → magyar név
+  var ALLERGEN_LABELS = {
+    'en:milk': 'Tej', 'en:gluten': 'Glutén', 'en:eggs': 'Tojás',
+    'en:soybeans': 'Szója', 'en:nuts': 'Diófélék', 'en:peanuts': 'Földimogyoró',
+    'en:fish': 'Hal', 'en:crustaceans': 'Rákfélék', 'en:molluscs': 'Puhatestűek',
+    'en:celery': 'Zeller', 'en:mustard': 'Mustár', 'en:sesame-seeds': 'Szezám',
+    'en:sulphur-dioxide-and-sulphites': 'Szulfit / SO₂', 'en:lupin': 'Csillagfürt',
+  };
+
+  var NOVA_LABELS = {
+    1: { text: 'Feldolgozatlan élelmiszer', color: '#16A34A' },
+    2: { text: 'Minimálisan feldolgozott', color: '#65A30D' },
+    3: { text: 'Feldolgozott élelmiszer', color: '#D97706' },
+    4: { text: 'Ultra-feldolgozott', color: '#DC2626' },
+  };
+
+  var NUTRISCORE_COLORS = { a: '#16A34A', b: '#65A30D', c: '#D97706', d: '#EA580C', e: '#DC2626' };
+
+  var NUTRIENT_LABELS = {
+    fat: 'Zsír', 'saturated-fat': 'Telített zsír', sugars: 'Cukor', salt: 'Só'
+  };
+  var NUTRIENT_LEVEL_HU = { low: 'Alacsony', moderate: 'Közepes', high: 'Magas' };
+  var NUTRIENT_LEVEL_COLOR = { low: '#16A34A', moderate: '#D97706', high: '#DC2626' };
+
   function showResult(product) {
     loadingOverlay.classList.remove('visible');
     scannerView.style.display = 'none';
     resultView.classList.add('visible');
 
+    // ── Termék fejléc ──
     var imgHtml = product.image
       ? '<img src="' + product.image + '" alt="termék" onerror="this.style.display=\'none\'" />'
       : '';
@@ -475,50 +538,152 @@
         '<div class="barcode-label">#' + escHtml(product.barcode) + '</div>' +
       '</div>';
 
-    var findings = window.analyzeIngredients(product.ingredientsText);
-    var verdictEl = document.getElementById('verdict');
+    // ── OFF allergének (elsődleges forrás) ──
+    var offAllergens = product.allergensTags.filter(function(t) { return ALLERGEN_LABELS[t]; });
+    var offTraces = product.tracesTags.filter(function(t) { return ALLERGEN_LABELS[t]; });
 
-    if (findings.length === 0) {
+    // ── Statikus lista (rejtett összetevők — fallback) ──
+    var staticFindings = window.analyzeIngredients(product.ingredientsText);
+
+    // Verdict: ha OFF vagy statikus talált valamit
+    var verdictEl = document.getElementById('verdict');
+    var totalProblems = offAllergens.length + staticFindings.length;
+    if (totalProblems === 0 && offTraces.length === 0) {
       verdictEl.className = 'verdict safe';
-      verdictEl.innerHTML = '<span class="verdict-icon">✅</span><span class="verdict-text">Nem találtunk ismert allergént az összetevők között</span>';
+      verdictEl.innerHTML = '<span class="verdict-icon">✅</span><span class="verdict-text">Nem találtunk ismert allergént</span>';
     } else {
       verdictEl.className = 'verdict danger';
-      verdictEl.innerHTML = '<span class="verdict-icon">⚠️</span><span class="verdict-text">' + findings.length + ' allergén / problémás összetevő azonosítva</span>';
+      verdictEl.innerHTML = '<span class="verdict-icon">⚠️</span><span class="verdict-text">' +
+        (totalProblems > 0 ? totalProblems + ' allergén azonosítva' : '') +
+        (offTraces.length > 0 ? (totalProblems > 0 ? ' · ' : '') + offTraces.length + ' nyomokban tartalmazhat' : '') +
+        '</span>';
     }
 
-    document.getElementById('findings-list').innerHTML = findings.map(function(f) {
-      return '<div class="allergen-card">' +
-        '<div class="allergen-header" style="border-left-color:' + f.color + '">' +
-          '<span class="allergen-name">' + escHtml(f.label) + '</span>' +
-          '<span class="badge ' + (f.hasDanger ? 'danger' : 'warning') + '">' +
-            (f.hasDanger ? 'TARTALMAZZA' : 'TARTALMAZHATJA') +
-          '</span>' +
+    var findingsHtml = '';
+
+    // OFF allergének kártyák
+    if (offAllergens.length > 0) {
+      findingsHtml += '<div class="allergen-card">' +
+        '<div class="allergen-header" style="border-left-color:#EF4444">' +
+          '<span class="allergen-name">Jelölt allergének</span>' +
+          '<span class="badge danger">TARTALMAZZA</span>' +
         '</div>' +
-        f.matches.map(function(m) {
-          // data-label és data-severity attribútum a kattintáshoz
-          return '<div class="match-row" data-label="' + escHtml(m.label) + '" data-wiki="' + escHtml(m.wiki || m.label) + '" data-severity="' + m.severity + '">' +
-            '<span class="match-dot">' + (m.severity === 'danger' ? '●' : '○') + '</span>' +
-            '<span class="match-label">' + escHtml(m.label) + '</span>' +
+        offAllergens.map(function(tag) {
+          var hu = ALLERGEN_LABELS[tag] || tag.replace('en:','');
+          var wiki = hu.toLowerCase();
+          return '<div class="match-row" data-label="' + escHtml(hu) + '" data-wiki="' + escHtml(wiki + ' allergia') + '" data-severity="danger">' +
+            '<span class="match-dot">●</span>' +
+            '<span class="match-label">' + escHtml(hu) + '</span>' +
             '<span class="match-info-icon">ℹ︎</span>' +
           '</div>';
         }).join('') +
       '</div>';
-    }).join('');
+    }
 
-    // Eseménykezelő delegálás — minden .match-row kattintható
+    // Nyomokban
+    if (offTraces.length > 0) {
+      findingsHtml += '<div class="allergen-card">' +
+        '<div class="allergen-header" style="border-left-color:#D97706">' +
+          '<span class="allergen-name">Nyomokban tartalmazhat</span>' +
+          '<span class="badge warning">NYOMOK</span>' +
+        '</div>' +
+        offTraces.map(function(tag) {
+          var hu = ALLERGEN_LABELS[tag] || tag.replace('en:','');
+          return '<div class="match-row" data-label="' + escHtml(hu) + '" data-wiki="' + escHtml(hu.toLowerCase() + ' allergia') + '" data-severity="warning">' +
+            '<span class="match-dot">○</span>' +
+            '<span class="match-label">' + escHtml(hu) + '</span>' +
+            '<span class="match-info-icon">ℹ︎</span>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+    }
+
+    // Statikus lista találatok (rejtett összetevők)
+    if (staticFindings.length > 0) {
+      findingsHtml += '<div style="color:#64748B;font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin:16px 0 8px;">Összetevőlistában azonosítva</div>';
+      findingsHtml += staticFindings.map(function(f) {
+        return '<div class="allergen-card">' +
+          '<div class="allergen-header" style="border-left-color:' + f.color + '">' +
+            '<span class="allergen-name">' + escHtml(f.label) + '</span>' +
+            '<span class="badge ' + (f.hasDanger ? 'danger' : 'warning') + '">' +
+              (f.hasDanger ? 'TARTALMAZZA' : 'TARTALMAZHATJA') +
+            '</span>' +
+          '</div>' +
+          f.matches.map(function(m) {
+            return '<div class="match-row" data-label="' + escHtml(m.label) + '" data-wiki="' + escHtml(m.wiki || m.label) + '" data-severity="' + m.severity + '">' +
+              '<span class="match-dot">' + (m.severity === 'danger' ? '●' : '○') + '</span>' +
+              '<span class="match-label">' + escHtml(m.label) + '</span>' +
+              '<span class="match-info-icon">ℹ︎</span>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+      }).join('');
+    }
+
+    document.getElementById('findings-list').innerHTML = findingsHtml;
+
     document.getElementById('findings-list').addEventListener('click', function(e) {
       var row = e.target.closest('.match-row');
-      if (row) {
-        openModal(row.dataset.label, row.dataset.wiki, row.dataset.severity);
-      }
+      if (row) openModal(row.dataset.label, row.dataset.wiki, row.dataset.severity);
     });
 
+    // ── Nova / Nutriscore / Tápanyag szint ──
+    var metaHtml = '';
+
+    if (product.novaGroup || product.nutriscoreGrade) {
+      metaHtml += '<div class="meta-row">';
+      if (product.novaGroup && NOVA_LABELS[product.novaGroup]) {
+        var nova = NOVA_LABELS[product.novaGroup];
+        metaHtml += '<div class="meta-chip" style="border-color:' + nova.color + '">' +
+          '<span style="color:' + nova.color + ';font-weight:700;">NOVA ' + product.novaGroup + '</span>' +
+          '<span>' + nova.text + '</span>' +
+        '</div>';
+      }
+      if (product.nutriscoreGrade) {
+        var nsColor = NUTRISCORE_COLORS[product.nutriscoreGrade] || '#64748B';
+        metaHtml += '<div class="meta-chip" style="border-color:' + nsColor + '">' +
+          '<span style="color:' + nsColor + ';font-weight:700;">Nutri-Score ' + product.nutriscoreGrade.toUpperCase() + '</span>' +
+          '<span>Tápérték-minőség</span>' +
+        '</div>';
+      }
+      metaHtml += '</div>';
+    }
+
+    if (Object.keys(product.nutrientLevels).length > 0) {
+      metaHtml += '<div class="nutrients-box">';
+      metaHtml += '<div class="nutrients-title">Tápanyagszintek (100g-ban)</div>';
+      metaHtml += '<div class="nutrients-grid">';
+      Object.keys(product.nutrientLevels).forEach(function(key) {
+        var level = product.nutrientLevels[key];
+        var label = NUTRIENT_LABELS[key] || key;
+        var hu = NUTRIENT_LEVEL_HU[level] || level;
+        var color = NUTRIENT_LEVEL_COLOR[level] || '#64748B';
+        metaHtml += '<div class="nutrient-item">' +
+          '<span class="nutrient-name">' + label + '</span>' +
+          '<span class="nutrient-level" style="color:' + color + '">' + hu + '</span>' +
+        '</div>';
+      });
+      metaHtml += '</div></div>';
+    }
+
+    document.getElementById('meta-section').innerHTML = metaHtml;
+
+    // ── Összetevőlista (kiemeléssel ha van, egyébként sima szöveg) ──
+    var ingContent;
+    if (product.ingredientsWithAllergens) {
+      // Az OFF <span class="allergen"> jelöléssel adja vissza — stílust mi adunk
+      ingContent = product.ingredientsWithAllergens.replace(
+        /<span class="allergen">/g,
+        '<span style="background:#7F1D1D;color:#FCA5A5;padding:1px 4px;border-radius:3px;font-weight:600;">'
+      );
+    } else if (product.ingredientsText) {
+      ingContent = escHtml(product.ingredientsText);
+    } else {
+      ingContent = '<em>Ehhez a termékhez nincs összetevőlista az adatbázisban.</em>';
+    }
+
     document.getElementById('ingredients-box').innerHTML =
-      '<h3>Teljes összetevőlista</h3><p>' +
-      (product.ingredientsText
-        ? escHtml(product.ingredientsText)
-        : '<em>Ehhez a termékhez nincs összetevőlista az adatbázisban.</em>') +
-      '</p>';
+      '<h3>Teljes összetevőlista</h3><p>' + ingContent + '</p>';
   }
 
   function resetToScanner() {
