@@ -47,7 +47,6 @@
       border-radius: 16px;
       overflow: hidden;
       background: #000;
-      aspect-ratio: 4/3;
     }
 
     #preview {
@@ -319,9 +318,9 @@
   </div>
 
   <div id="video-container" style="display:none;">
-    <video id="preview" autoplay muted playsinline></video>
-    <div id="scan-frame"></div>
-    <div id="scan-hint">Align barcode inside frame</div>
+    <!-- html5-qrcode renders the camera feed inside #preview -->
+    <div id="preview"></div>
+    <div id="scan-hint" style="text-align:center;color:#94A3B8;font-size:13px;margin-top:8px;">Align barcode in the box above</div>
     <div id="loading-overlay">
       <div class="spinner"></div>
       <p>Looking up product…</p>
@@ -358,26 +357,28 @@
   <button class="scan-again-btn" id="scan-again-btn">Scan another product</button>
 </div>
 
-<!-- ZXing barcode library from CDN -->
-<script type="module">
-  import { BrowserMultiFormatReader } from 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.4/esm/index.js';
-  import { analyzeIngredients } from './allergens.js';
-
+<!-- html5-qrcode: plain script tag, no bundler needed, works on iOS Safari -->
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="./allergens-plain.js"></script>
+<script>
   const scannerView = document.getElementById('scanner-view');
-  const resultView = document.getElementById('result-view');
-  const videoEl = document.getElementById('preview');
+  const resultView  = document.getElementById('result-view');
   const loadingOverlay = document.getElementById('loading-overlay');
   const cameraError = document.getElementById('camera-error');
-  const errorMsg = document.getElementById('error-msg');
+  const errorMsg    = document.getElementById('error-msg');
   const barcodeInput = document.getElementById('barcode-input');
-  const lookupBtn = document.getElementById('lookup-btn');
-  const scanAgainBtn = document.getElementById('scan-again-btn');
 
-  let reader = null;
+  let scanner = null;
   let scanning = true;
 
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
   async function fetchProduct(barcode) {
-    const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${barcode}.json`);
+    const res = await fetch('https://world.openfoodfacts.org/api/v0/product/' + barcode + '.json');
     if (!res.ok) throw new Error('Network error');
     const data = await res.json();
     if (data.status !== 1) return null;
@@ -401,18 +402,15 @@
   async function handleBarcode(barcode) {
     if (!scanning) return;
     scanning = false;
+    if (scanner) { try { await scanner.stop(); } catch(e) {} }
     loadingOverlay.classList.add('visible');
     errorMsg.classList.remove('visible');
-
     try {
       const product = await fetchProduct(barcode);
-      if (!product) {
-        showError(`Product not found in Open Food Facts database (barcode: ${barcode})`);
-        return;
-      }
+      if (!product) { showError('Product not found (barcode: ' + barcode + ')'); return; }
       showResult(product);
-    } catch (e) {
-      showError('Could not fetch product data. Check your internet connection.');
+    } catch(e) {
+      showError('Could not fetch product. Check your connection.');
     }
   }
 
@@ -421,116 +419,83 @@
     scannerView.style.display = 'none';
     resultView.classList.add('visible');
 
-    // Product card
     const imgHtml = product.image
-      ? `<img src="${product.image}" alt="product" onerror="this.style.display='none'" />`
+      ? '<img src="' + product.image + '" alt="product" onerror="this.style.display=\'none\'" />'
       : '';
-    document.getElementById('product-card').innerHTML = `
-      ${imgHtml}
-      <div class="product-info">
-        <h2>${escHtml(product.name)}</h2>
-        ${product.brand ? `<div class="brand">${escHtml(product.brand)}</div>` : ''}
-        <div class="barcode-label">#${escHtml(product.barcode)}</div>
-      </div>
-    `;
+    document.getElementById('product-card').innerHTML =
+      imgHtml +
+      '<div class="product-info">' +
+        '<h2>' + escHtml(product.name) + '</h2>' +
+        (product.brand ? '<div class="brand">' + escHtml(product.brand) + '</div>' : '') +
+        '<div class="barcode-label">#' + escHtml(product.barcode) + '</div>' +
+      '</div>';
 
-    // Findings
-    const findings = analyzeIngredients(product.ingredientsText);
+    const findings = window.analyzeIngredients(product.ingredientsText);
     const verdictEl = document.getElementById('verdict');
-    const findingsList = document.getElementById('findings-list');
 
     if (findings.length === 0) {
       verdictEl.className = 'verdict safe';
-      verdictEl.innerHTML = `<span class="verdict-icon">✅</span><span class="verdict-text">No known allergens found in ingredients</span>`;
+      verdictEl.innerHTML = '<span class="verdict-icon">✅</span><span class="verdict-text">No known allergens found in ingredients</span>';
     } else {
       verdictEl.className = 'verdict danger';
-      verdictEl.innerHTML = `<span class="verdict-icon">⚠️</span><span class="verdict-text">${findings.length} allergen${findings.length > 1 ? 's' : ''} detected in ingredients</span>`;
+      verdictEl.innerHTML = '<span class="verdict-icon">⚠️</span><span class="verdict-text">' + findings.length + ' allergen' + (findings.length > 1 ? 's' : '') + ' detected in ingredients</span>';
     }
 
-    findingsList.innerHTML = findings.map(f => `
-      <div class="allergen-card">
-        <div class="allergen-header" style="border-left-color: ${f.color}">
-          <span class="allergen-name">${escHtml(f.label)}</span>
-          <span class="badge ${f.hasDanger ? 'danger' : 'warning'}">${f.hasDanger ? 'CONTAINS' : 'MAY CONTAIN'}</span>
-        </div>
-        ${f.matches.map(m => `
-          <div class="match-row">
-            <span class="match-dot">${m.severity === 'danger' ? '●' : '○'}</span>
-            <span class="match-label">${escHtml(m.label)}</span>
-          </div>
-        `).join('')}
-      </div>
-    `).join('');
+    document.getElementById('findings-list').innerHTML = findings.map(function(f) {
+      return '<div class="allergen-card">' +
+        '<div class="allergen-header" style="border-left-color:' + f.color + '">' +
+          '<span class="allergen-name">' + escHtml(f.label) + '</span>' +
+          '<span class="badge ' + (f.hasDanger ? 'danger' : 'warning') + '">' + (f.hasDanger ? 'CONTAINS' : 'MAY CONTAIN') + '</span>' +
+        '</div>' +
+        f.matches.map(function(m) {
+          return '<div class="match-row"><span class="match-dot">' + (m.severity === 'danger' ? '●' : '○') + '</span><span class="match-label">' + escHtml(m.label) + '</span></div>';
+        }).join('') +
+      '</div>';
+    }).join('');
 
-    // Ingredients
-    const ingBox = document.getElementById('ingredients-box');
-    ingBox.innerHTML = `
-      <h3>Full ingredient list</h3>
-      <p>${product.ingredientsText
-        ? escHtml(product.ingredientsText)
-        : '<em>No ingredient text available for this product.</em>'}</p>
-    `;
+    document.getElementById('ingredients-box').innerHTML =
+      '<h3>Full ingredient list</h3><p>' +
+      (product.ingredientsText ? escHtml(product.ingredientsText) : '<em>No ingredient text available.</em>') +
+      '</p>';
   }
 
-  function escHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  function resetScanner() {
+  function resetToScanner() {
     scanning = true;
     resultView.classList.remove('visible');
     scannerView.style.display = '';
     barcodeInput.value = '';
     errorMsg.classList.remove('visible');
-  }
-
-  scanAgainBtn.addEventListener('click', () => {
-    resetScanner();
-    // show start button again
     document.getElementById('start-btn-container').style.display = '';
     document.getElementById('video-container').style.display = 'none';
-  });
+  }
 
-  lookupBtn.addEventListener('click', () => {
+  document.getElementById('scan-again-btn').addEventListener('click', resetToScanner);
+
+  document.getElementById('lookup-btn').addEventListener('click', function() {
     const val = barcodeInput.value.trim();
-    if (val.length < 8) return;
-    handleBarcode(val);
+    if (val.length >= 8) handleBarcode(val);
   });
 
-  barcodeInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') lookupBtn.click();
+  barcodeInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') document.getElementById('lookup-btn').click();
   });
 
-  async function startCamera() {
+  document.getElementById('start-camera-btn').addEventListener('click', function() {
     document.getElementById('start-btn-container').style.display = 'none';
     document.getElementById('video-container').style.display = '';
 
-    try {
-      // Explicit getUserMedia triggers the permission prompt on iOS Safari
-      await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-
-      reader = new BrowserMultiFormatReader();
-      const devices = await reader.listVideoInputDevices();
-
-      // prefer rear camera on mobile
-      const device = devices.find(d => /back|rear|environment/i.test(d.label)) || devices[devices.length - 1];
-      if (!device) throw new Error('No camera found');
-
-      await reader.decodeFromVideoDevice(device.deviceId, videoEl, (result, err) => {
-        if (result && scanning) handleBarcode(result.getText());
-      });
-    } catch (e) {
+    scanner = new Html5Qrcode('preview');
+    scanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 250, height: 150 }, aspectRatio: 1.333 },
+      function(decodedText) { handleBarcode(decodedText); },
+      function(err) { /* scan miss, ignore */ }
+    ).catch(function(err) {
       cameraError.classList.add('visible');
       document.getElementById('video-container').style.display = 'none';
       document.getElementById('start-btn-container').style.display = '';
-    }
-  }
-
-  document.getElementById('start-camera-btn').addEventListener('click', startCamera);
+    });
+  });
 </script>
 </body>
 </html>
