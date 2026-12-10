@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hu">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Allergen Scanner</title>
+  <title>Allergén Szkenner</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -33,7 +33,7 @@
       padding: 24px 20px;
     }
 
-    #scanner-view p {
+    #scanner-view > p {
       color: #94A3B8;
       font-size: 14px;
       margin-bottom: 20px;
@@ -49,48 +49,15 @@
       background: #000;
     }
 
-    #preview {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    #scan-frame {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -55%);
-      width: 70%;
-      height: 38%;
-      border: 2px solid #4ADE80;
-      border-radius: 10px;
-      pointer-events: none;
-    }
-
-    #scan-frame::before,
-    #scan-frame::after {
-      content: '';
-      position: absolute;
-      width: 20px;
-      height: 20px;
-      border-color: #4ADE80;
-      border-style: solid;
-    }
-    #scan-frame::before { top: -2px; left: -2px; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
-    #scan-frame::after  { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+    /* html5-qrcode injects its own video — override its inline styles */
+    #preview { width: 100%; }
+    #preview video { width: 100% !important; border-radius: 16px; }
 
     #scan-hint {
-      position: absolute;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(0,0,0,0.65);
-      color: #fff;
+      text-align: center;
+      color: #94A3B8;
       font-size: 13px;
-      padding: 6px 14px;
-      border-radius: 20px;
-      white-space: nowrap;
+      margin-top: 8px;
     }
 
     #loading-overlay {
@@ -114,7 +81,6 @@
       animation: spin 0.7s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-
     #loading-overlay p { color: #94A3B8; font-size: 14px; }
 
     /* manual barcode input */
@@ -131,10 +97,7 @@
       letter-spacing: 0.05em;
       margin-bottom: 8px;
     }
-    #manual-row {
-      display: flex;
-      gap: 8px;
-    }
+    #manual-row { display: flex; gap: 8px; }
     #barcode-input {
       flex: 1;
       background: #1E293B;
@@ -170,8 +133,22 @@
       font-size: 14px;
       max-width: 420px;
       width: 100%;
+      margin-top: 12px;
     }
     #camera-error.visible { display: block; }
+
+    #error-msg {
+      display: none;
+      background: #7F1D1D;
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: #FCA5A5;
+      font-size: 14px;
+      margin-top: 12px;
+      max-width: 420px;
+      width: 100%;
+    }
+    #error-msg.visible { display: block; }
 
     /* ── RESULT VIEW ── */
     #result-view {
@@ -231,20 +208,15 @@
     }
     .allergen-name { font-size: 16px; font-weight: 700; }
     .badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 6px;
-      color: #fff;
+      font-size: 11px; font-weight: 700;
+      padding: 3px 10px; border-radius: 6px; color: #fff;
     }
     .badge.danger { background: #DC2626; }
     .badge.warning { background: #D97706; }
 
     .match-row {
-      display: flex;
-      gap: 8px;
-      align-items: flex-start;
-      margin-bottom: 4px;
+      display: flex; gap: 8px;
+      align-items: flex-start; margin-bottom: 4px;
     }
     .match-dot { color: #94A3B8; font-size: 12px; margin-top: 2px; flex-shrink: 0; }
     .match-label { color: #CBD5E1; font-size: 14px; }
@@ -256,88 +228,61 @@
       margin-bottom: 16px;
     }
     .ingredients-box h3 {
-      color: #64748B;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 8px;
+      color: #64748B; font-size: 11px;
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;
     }
     .ingredients-box p { color: #94A3B8; font-size: 13px; line-height: 1.6; }
 
     .disclaimer {
-      color: #475569;
-      font-size: 12px;
-      line-height: 1.6;
-      text-align: center;
-      margin-bottom: 20px;
+      color: #475569; font-size: 12px; line-height: 1.6;
+      text-align: center; margin-bottom: 20px;
     }
 
     .scan-again-btn {
-      display: block;
-      width: 100%;
-      background: #4ADE80;
-      border: none;
-      border-radius: 12px;
-      color: #000;
-      font-weight: 700;
-      font-size: 16px;
-      padding: 16px;
-      cursor: pointer;
-      text-align: center;
+      display: block; width: 100%;
+      background: #4ADE80; border: none; border-radius: 12px;
+      color: #000; font-weight: 700; font-size: 16px;
+      padding: 16px; cursor: pointer; text-align: center;
     }
-
-    #error-msg {
-      display: none;
-      background: #7F1D1D;
-      border-radius: 10px;
-      padding: 12px 16px;
-      color: #FCA5A5;
-      font-size: 14px;
-      margin-top: 12px;
-      max-width: 420px;
-      width: 100%;
-    }
-    #error-msg.visible { display: block; }
   </style>
 </head>
 <body>
 
 <header>
   <span>🔍</span>
-  <h1>Allergen Scanner</h1>
+  <h1>Allergén Szkenner</h1>
 </header>
 
 <!-- SCANNER VIEW -->
 <div id="scanner-view">
-  <p>Point your camera at a product barcode<br>or enter the number manually below.</p>
+  <p>Irányítsd a kamerát a termék vonalkódjára,<br>vagy add meg manuálisan az alábbiakban.</p>
 
   <div id="start-btn-container" style="width:100%;max-width:420px;margin-bottom:16px;">
     <button id="start-camera-btn" style="width:100%;background:#4ADE80;border:none;border-radius:12px;color:#000;font-weight:700;font-size:16px;padding:16px;cursor:pointer;">
-      📷 Start Camera Scanner
+      📷 Kamera indítása
     </button>
   </div>
 
   <div id="video-container" style="display:none;">
-    <!-- html5-qrcode renders the camera feed inside #preview -->
     <div id="preview"></div>
-    <div id="scan-hint" style="text-align:center;color:#94A3B8;font-size:13px;margin-top:8px;">Align barcode in the box above</div>
+    <div id="scan-hint">Tartsd a vonalkódot a jelölt területre</div>
     <div id="loading-overlay">
       <div class="spinner"></div>
-      <p>Looking up product…</p>
+      <p>Termék keresése…</p>
     </div>
   </div>
 
   <div id="camera-error">
-    📷 Camera not available or permission denied.<br>
-    Use the manual entry below instead.
+    📷 A kamera nem érhető el vagy nincs engedélyezve.<br>
+    Használd a manuális bevitelt alább.
   </div>
 
   <div id="manual-section">
-    <label for="barcode-input">Or enter barcode manually</label>
+    <label for="barcode-input">Vonalkód manuális megadása</label>
     <div id="manual-row">
       <input id="barcode-input" type="text" inputmode="numeric" pattern="[0-9]*"
-        placeholder="e.g. 5998274307848" maxlength="14" />
-      <button id="lookup-btn">Look up</button>
+        placeholder="pl. 5998274307848" maxlength="14" />
+      <button id="lookup-btn">Keresés</button>
     </div>
   </div>
 
@@ -351,22 +296,21 @@
   <div id="findings-list"></div>
   <div class="ingredients-box" id="ingredients-box"></div>
   <p class="disclaimer">
-    ⚠️ Data from Open Food Facts (open community database).
-    Always verify with the physical product label.
+    ⚠️ Az adatok az Open Food Facts nyílt adatbázisából származnak.
+    Mindig ellenőrizd a fizikai termékcímkét is.
   </p>
-  <button class="scan-again-btn" id="scan-again-btn">Scan another product</button>
+  <button class="scan-again-btn" id="scan-again-btn">Másik termék beolvasása</button>
 </div>
 
-<!-- html5-qrcode: plain script tag, no bundler needed, works on iOS Safari -->
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="./allergens-plain.js"></script>
 <script>
-  const scannerView = document.getElementById('scanner-view');
-  const resultView  = document.getElementById('result-view');
+  const scannerView   = document.getElementById('scanner-view');
+  const resultView    = document.getElementById('result-view');
   const loadingOverlay = document.getElementById('loading-overlay');
-  const cameraError = document.getElementById('camera-error');
-  const errorMsg    = document.getElementById('error-msg');
-  const barcodeInput = document.getElementById('barcode-input');
+  const cameraError   = document.getElementById('camera-error');
+  const errorMsg      = document.getElementById('error-msg');
+  const barcodeInput  = document.getElementById('barcode-input');
 
   let scanner = null;
   let scanning = true;
@@ -379,13 +323,13 @@
 
   async function fetchProduct(barcode) {
     const res = await fetch('https://world.openfoodfacts.org/api/v0/product/' + barcode + '.json');
-    if (!res.ok) throw new Error('Network error');
+    if (!res.ok) throw new Error('Hálózati hiba');
     const data = await res.json();
     if (data.status !== 1) return null;
     const p = data.product;
     return {
       barcode,
-      name: p.product_name_hu || p.product_name || p.product_name_en || 'Unknown product',
+      name: p.product_name_hu || p.product_name || p.product_name_en || 'Ismeretlen termék',
       brand: p.brands || '',
       image: p.image_front_url || p.image_url || null,
       ingredientsText: p.ingredients_text_hu || p.ingredients_text || p.ingredients_text_en || '',
@@ -407,10 +351,13 @@
     errorMsg.classList.remove('visible');
     try {
       const product = await fetchProduct(barcode);
-      if (!product) { showError('Product not found (barcode: ' + barcode + ')'); return; }
+      if (!product) {
+        showError('A termék nem található az adatbázisban (vonalkód: ' + barcode + ')');
+        return;
+      }
       showResult(product);
     } catch(e) {
-      showError('Could not fetch product. Check your connection.');
+      showError('Nem sikerült lekérni a terméket. Ellenőrizd az internetkapcsolatot.');
     }
   }
 
@@ -420,7 +367,7 @@
     resultView.classList.add('visible');
 
     const imgHtml = product.image
-      ? '<img src="' + product.image + '" alt="product" onerror="this.style.display=\'none\'" />'
+      ? '<img src="' + product.image + '" alt="termék" onerror="this.style.display=\'none\'" />'
       : '';
     document.getElementById('product-card').innerHTML =
       imgHtml +
@@ -435,27 +382,34 @@
 
     if (findings.length === 0) {
       verdictEl.className = 'verdict safe';
-      verdictEl.innerHTML = '<span class="verdict-icon">✅</span><span class="verdict-text">No known allergens found in ingredients</span>';
+      verdictEl.innerHTML = '<span class="verdict-icon">✅</span><span class="verdict-text">Nem találtunk ismert allergént az összetevők között</span>';
     } else {
       verdictEl.className = 'verdict danger';
-      verdictEl.innerHTML = '<span class="verdict-icon">⚠️</span><span class="verdict-text">' + findings.length + ' allergen' + (findings.length > 1 ? 's' : '') + ' detected in ingredients</span>';
+      verdictEl.innerHTML = '<span class="verdict-icon">⚠️</span><span class="verdict-text">' + findings.length + ' allergén / problémás összetevő azonosítva</span>';
     }
 
     document.getElementById('findings-list').innerHTML = findings.map(function(f) {
       return '<div class="allergen-card">' +
         '<div class="allergen-header" style="border-left-color:' + f.color + '">' +
           '<span class="allergen-name">' + escHtml(f.label) + '</span>' +
-          '<span class="badge ' + (f.hasDanger ? 'danger' : 'warning') + '">' + (f.hasDanger ? 'CONTAINS' : 'MAY CONTAIN') + '</span>' +
+          '<span class="badge ' + (f.hasDanger ? 'danger' : 'warning') + '">' +
+            (f.hasDanger ? 'TARTALMAZZA' : 'TARTALMAZHATJA') +
+          '</span>' +
         '</div>' +
         f.matches.map(function(m) {
-          return '<div class="match-row"><span class="match-dot">' + (m.severity === 'danger' ? '●' : '○') + '</span><span class="match-label">' + escHtml(m.label) + '</span></div>';
+          return '<div class="match-row">' +
+            '<span class="match-dot">' + (m.severity === 'danger' ? '●' : '○') + '</span>' +
+            '<span class="match-label">' + escHtml(m.label) + '</span>' +
+          '</div>';
         }).join('') +
       '</div>';
     }).join('');
 
     document.getElementById('ingredients-box').innerHTML =
-      '<h3>Full ingredient list</h3><p>' +
-      (product.ingredientsText ? escHtml(product.ingredientsText) : '<em>No ingredient text available.</em>') +
+      '<h3>Teljes összetevőlista</h3><p>' +
+      (product.ingredientsText
+        ? escHtml(product.ingredientsText)
+        : '<em>Ehhez a termékhez nincs összetevőlista az adatbázisban.</em>') +
       '</p>';
   }
 
@@ -487,9 +441,23 @@
     scanner = new Html5Qrcode('preview');
     scanner.start(
       { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 250, height: 150 }, aspectRatio: 1.333 },
+      {
+        fps: 10,
+        qrbox: { width: 280, height: 120 },
+        aspectRatio: 1.5,
+        // EAN-13 és EAN-8 a leggyakoribb termékvonalkód Magyarországon
+        formatsToSupport: [
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8,
+          Html5QrcodeSupportedFormats.UPC_A,
+          Html5QrcodeSupportedFormats.UPC_E,
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.CODE_39,
+          Html5QrcodeSupportedFormats.QR_CODE,
+        ]
+      },
       function(decodedText) { handleBarcode(decodedText); },
-      function(err) { /* scan miss, ignore */ }
+      function(err) { /* scan miss, figyelmen kívül hagyva */ }
     ).catch(function(err) {
       cameraError.classList.add('visible');
       document.getElementById('video-container').style.display = 'none';
