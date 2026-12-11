@@ -69,8 +69,8 @@
       border-radius: 18px; overflow: hidden; background: #000;
       border: 1px solid var(--border);
     }
-    #preview { width: 100%; }
-    #preview video { width: 100% !important; display: block; }
+    #video-container { position: relative; }
+    #preview-video { width: 100%; display: block; border-radius: 18px; }
     #scan-hint {
       text-align: center; color: var(--muted);
       font-size: 13px; margin-top: 10px;
@@ -335,7 +335,7 @@
   </div>
 
   <div id="video-container" style="display:none;">
-    <div id="preview"></div>
+    <video id="preview-video" style="width:100%;display:block;" playsinline autoplay muted></video>
     <div id="loading-overlay">
       <div class="spinner"></div>
       <p>Termék keresése…</p>
@@ -381,7 +381,7 @@
   </div>
 </div>
 
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script src="./allergens-plain.js?v=2"></script>
 <script>
   const scannerView    = document.getElementById('scanner-view');
@@ -394,8 +394,9 @@
   const modalTitle     = document.getElementById('modal-title');
   const modalBody      = document.getElementById('modal-body');
 
-  let scanner = null;
+  let codeReader = null;
   let scanning = true;
+  let stream = null;
 
   function escHtml(str) {
     return String(str)
@@ -527,7 +528,8 @@
   async function handleBarcode(barcode) {
     if (!scanning) return;
     scanning = false;
-    if (scanner) { try { await scanner.stop(); } catch(e) {} }
+    // stop camera stream
+    if (stream) { stream.getTracks().forEach(function(t) { t.stop(); }); stream = null; }
     loadingOverlay.classList.add('visible');
     errorMsg.classList.remove('visible');
     try {
@@ -690,6 +692,8 @@
 
   function resetToScanner() {
     scanning = true;
+    if (stream) { stream.getTracks().forEach(function(t) { t.stop(); }); stream = null; }
+    if (codeReader) { try { codeReader.reset(); } catch(e) {} codeReader = null; }
     resultView.classList.remove('visible');
     scannerView.style.display = '';
     barcodeInput.value = '';
@@ -709,36 +713,47 @@
     if (e.key === 'Enter') document.getElementById('lookup-btn').click();
   });
 
-  document.getElementById('start-camera-btn').addEventListener('click', function() {
+  document.getElementById('start-camera-btn').addEventListener('click', async function() {
     document.getElementById('start-btn-container').style.display = 'none';
     document.getElementById('video-container').style.display = '';
     document.getElementById('scan-hint').style.display = 'block';
 
-    scanner = new Html5Qrcode('preview');
-    var vw = Math.min(window.innerWidth, 540);
-    var qbW = Math.round(vw * 0.82);
-    var qbH = Math.round(qbW * 0.5);
-    var config = {
-      fps: 10,
-      qrbox: { width: qbW, height: qbH },
-      formatsToSupport: [
-        Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
-        Html5QrcodeSupportedFormats.UPC_A,  Html5QrcodeSupportedFormats.UPC_E,
-        Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,
-        Html5QrcodeSupportedFormats.QR_CODE,
-      ]
-    };
-    scanner.start({ facingMode: 'environment' }, config,
-      function(decoded) { handleBarcode(decoded); }, function() {}
-    ).catch(function() {
-      scanner.start({ facingMode: 'user' }, config,
-        function(decoded) { handleBarcode(decoded); }, function() {}
-      ).catch(function() {
-        cameraError.classList.add('visible');
-        document.getElementById('video-container').style.display = 'none';
-        document.getElementById('scan-hint').style.display = 'none';
-        document.getElementById('start-btn-container').style.display = '';
-      });
+    var video = document.getElementById('preview-video');
+
+    // Request camera stream
+    var constraints = [
+      { video: { facingMode: { exact: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+      { video: { facingMode: 'environment' } },
+      { video: { facingMode: 'user' } },
+      { video: true },
+    ];
+    var gotStream = false;
+    for (var i = 0; i < constraints.length; i++) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints[i]);
+        gotStream = true;
+        break;
+      } catch(e) {}
+    }
+    if (!gotStream) {
+      cameraError.classList.add('visible');
+      document.getElementById('video-container').style.display = 'none';
+      document.getElementById('scan-hint').style.display = 'none';
+      document.getElementById('start-btn-container').style.display = '';
+      return;
+    }
+
+    video.srcObject = stream;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('autoplay', '');
+    video.setAttribute('muted', '');
+    await video.play();
+
+    codeReader = new ZXing.BrowserMultiFormatReader();
+    codeReader.decodeFromStream(stream, video, function(result, err) {
+      if (result) {
+        handleBarcode(result.getText());
+      }
     });
   });
 
