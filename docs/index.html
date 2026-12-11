@@ -715,10 +715,12 @@
     document.getElementById('scan-hint').style.display = 'block';
 
     scanner = new Html5Qrcode('preview');
+    var vw = Math.min(window.innerWidth, 540);
+    var qbW = Math.round(vw * 0.82);
+    var qbH = Math.round(qbW * 0.5);
     var config = {
-      fps: 15,
-      qrbox: { width: 260, height: 110 },
-      aspectRatio: 1.5,
+      fps: 10,
+      qrbox: { width: qbW, height: qbH },
       formatsToSupport: [
         Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
         Html5QrcodeSupportedFormats.UPC_A,  Html5QrcodeSupportedFormats.UPC_E,
